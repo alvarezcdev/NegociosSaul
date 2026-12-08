@@ -1,0 +1,48 @@
+name: Compilar y Probar App (Android APK)
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build_and_test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Instalar Flutter en la nube
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Generar carpeta Android si no existe
+        run: |
+          if [ ! -d "android" ]; then
+            flutter create . --platforms=android --project-name caja_negocio
+            rm -f test/widget_test.dart
+          fi
+
+      - name: Instalar dependencias
+        run: flutter pub get
+
+      - name: Ejecutar pruebas unitarias
+        run: flutter test
+
+      - name: Compilar APK para Samsung A15
+        run: flutter build apk --release
+
+      - name: Subir APK descargable
+        uses: actions/upload-artifact@v4
+        with:
+          name: caja-negocio-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
